@@ -469,6 +469,70 @@ input[type=range]::-webkit-slider-thumb{
 @media(min-width:720px){
   .game-grid{grid-template-columns:repeat(3,1fr);gap:18px}
 }
+
+  /* 🌟 粉丝站同款音乐按钮 */
+
+
+/* 容器：靠容器定位，不再用单独的 fixed */
+.music-fab-container {
+    position: fixed;
+    right: 20px;
+    bottom: calc(env(safe-area-inset-bottom) + 86px);
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px; /* 两个按钮之间的间距 */
+}
+
+/* 新加的切歌按钮样式，和原来的差不多大，小一点 */
+.music-next-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02));
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    transition: transform .2s;
+    /* 让切歌按钮稍微靠右对齐一点 */
+    margin-left: auto; 
+}
+.music-next-btn:active { transform: scale(0.9); }
+
+/* 原来的 .music-btn 修改，去掉 position: fixed */
+.music-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02));
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    transition: transform .35s, background .3s;
+}
+.music-btn:active { transform: scale(0.9); }
+.music-btn.playing {
+    animation: spinPulse 3s linear infinite;
+    color: #4ac6ff;
+    box-shadow: 0 0 15px rgba(74,198,255,.4);
+    border-color: #4ac6ff;
+}
+@keyframes spinPulse {
+    0% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.1) rotate(180deg); }
+    100% { transform: scale(1) rotate(360deg); }
+}
+  
 </style>
 </head>
 <body>
@@ -593,6 +657,14 @@ input[type=range]::-webkit-slider-thumb{
     <div class="modal-btns" id="modal-btns"></div>
   </div>
 </div>
+  
+  <!-- 🌟 粉丝站同款背景音乐按钮（带切歌） -->
+<div class="music-fab-container">
+    <button class="music-next-btn" id="musicNextBtn" aria-label="下一首">⏭</button>
+    <button class="music-btn" id="musicBtn" aria-label="背景音乐">♪</button>
+</div>
+<!-- ⚠️ 注意：这里必须去掉 loop 属性，不然无法自动轮播下一首！ -->
+<audio id="bgm" preload="none"></audio>
 
 <script>
 /* =========================================================================
@@ -2413,6 +2485,95 @@ function init(){
 }
 
 window.addEventListener('load', init);
+
+/* ================= 背景音乐 (粉丝站同款轮播+切歌) ================= */
+(function initBgm() {
+    const bgmBtn = document.getElementById('musicBtn');
+    const nextBtn = document.getElementById('musicNextBtn');
+    const bgm = document.getElementById('bgm');
+    if (!bgmBtn || !bgm) return;
+    
+    let unlocked = false;
+    
+    // ⚠️ 记得替换成你的真实音乐链接
+    const BGM_LIST = [
+        'https://cdn.dbimg.app/eTQhuOnP.mp3',
+        'https://cdn.dbimg.app/dNxl8ugY.mp3',
+        'https://cdn.dbimg.app/nc3uFsng.mp3', // 截图里的链接，如果不对请自己替换
+        'https://cdn.dbimg.app/G075W57I.mp3',               // 本地音乐示例
+        'https://cdn.dbimg.app/LoznxtgY.mp3', 
+        'https://cdn.dbimg.app/3pWM6BXL.mp3', 
+        'https://cdn.dbimg.app/F0JjuA5c.mp3', 
+        'https://cdn.dbimg.app/qcYpWdjo.mp3', 
+        'https://cdn.dbimg.app/2oMozb8q.mp3', 
+        'https://cdn.dbimg.app/hPO7z8sy.mp3', 
+        'https://cdn.dbimg.app/3XcnXQDr.mp3', 
+        'https://cdn.dbimg.app/2tsHiTuu.mp3', 
+        'https://cdn.dbimg.app/pvxeAvvw.mp3',  
+        'https://cdn.dbimg.app/nc3uFsng.mp3', 
+        'https://cdn.dbimg.app/XkSPileI.mp3', 
+        'https://cdn.dbimg.app/3pWM6BXL.mp3', 
+        'https://cdn.dbimg.app/wmnehLir.mp3',
+    ];
+    
+    let bgmIndex = parseInt(localStorage.getItem('perthsanta_bgm_idx') || '0', 10);
+    bgm.src = BGM_LIST[bgmIndex % BGM_LIST.length];
+    
+    // 1. 首次点击页面解锁音乐 (浏览器规定必须有交互才能播放)
+    const unlockBgm = () => {
+        if (unlocked) return;
+        unlocked = true;
+        document.removeEventListener('click', unlockBgm);
+        document.removeEventListener('touchstart', unlockBgm);
+        bgm.volume = 0.6;
+        bgm.play().then(() => {
+            bgmBtn.classList.add('playing');
+        }).catch(e => console.log('BGM play blocked', e));
+    };
+    
+    document.addEventListener('click', unlockBgm);
+    document.addEventListener('touchstart', unlockBgm);
+    
+    // 2. 点击大圆球：播放/暂停
+    bgmBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); // 防止冒泡触发解锁
+        if (bgm.paused) {
+            bgmBtn.classList.add('playing');
+            bgm.play().catch(e => console.log('BGM play blocked', e));
+        } else {
+            bgmBtn.classList.remove('playing');
+            bgm.pause();
+        }
+    });
+    
+    // 3. 点击小箭头：切歌
+    if (nextBtn) {
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            bgmIndex = (bgmIndex + 1) % BGM_LIST.length;
+            localStorage.setItem('perthsanta_bgm_idx', bgmIndex);
+            bgm.src = BGM_LIST[bgmIndex];
+            
+            // 如果当前是暂停状态，点切歌后自动播放
+            if (bgm.paused) {
+                bgmBtn.classList.add('playing');
+            }
+            bgm.play().catch(e => console.log('BGM play blocked', e));
+        });
+    }
+    
+    // 4. 播完自动轮播下一首
+    bgm.addEventListener('ended', () => {
+        bgmIndex = (bgmIndex + 1) % BGM_LIST.length;
+        localStorage.setItem('perthsanta_bgm_idx', bgmIndex);
+        bgm.src = BGM_LIST[bgmIndex];
+        bgm.play().then(() => {
+            bgmBtn.classList.add('playing');
+        }).catch(e => console.log(e));
+    });
+})();
+
+  
 </script>
 </body>
 </html>
